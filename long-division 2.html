@@ -1,0 +1,282 @@
+<title>القسمة الطويلة</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* layout: header + tabs, one stage card (problem bar, steps, sheet, caption, nav) */
+:root{--pen:#e8962a;--bg:#f3f7f6;--paper:#fff;--ink:#14282b;--mute:#5d7477;--line:#d5e3e1;--soft:#e9f0ef;--d:#0b7a75;--m:#b25a00;--s:#b0305c;--b:#3d55c4;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a1c;--paper:#162629;--ink:#e8f2f1;--mute:#93abad;--line:#2a4245;--soft:#1f3336;--d:#4fd1c5;--m:#ffb066;--s:#ff88ad;--b:#9db0ff;--on:#0e1a1c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a1c;--paper:#162629;--ink:#e8f2f1;--mute:#93abad;--line:#2a4245;--soft:#1f3336;--d:#4fd1c5;--m:#ffb066;--s:#ff88ad;--b:#9db0ff;--on:#0e1a1c;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}
+main{max-width:780px;margin:auto;padding:14px 14px 26px;display:flex;flex-direction:column;gap:12px;direction:rtl}
+h1{margin:0;font-size:1.6rem;font-weight:900}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.opts{display:flex;align-items:center;gap:8px}
+button,input{font:700 1rem Cairo,sans-serif;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 16px;min-height:42px}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:6px 16px;min-height:36px;font-size:1.05rem}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--d);box-shadow:0 1px 5px #0003}
+.tg[aria-pressed=true]{background:var(--d);color:var(--on);border-color:var(--d)}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;white-space:nowrap;padding:8px 6px;background:var(--soft);border-color:transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--d);color:var(--on)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;line-height:1.9;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:1.25rem;color:var(--d)}.card p{margin:4px 0}
+/* problem bar */
+.prob{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+input{width:6.5em;direction:ltr;text-align:center;font-size:1.15rem}
+.go{background:var(--d);color:var(--on);border-color:var(--d)}
+.ex{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ex button{min-height:34px;padding:2px 12px;font-size:.95rem;background:var(--soft);border-color:transparent;direction:ltr;font-family:'JetBrains Mono',Cairo,monospace}
+#err{color:var(--s);text-align:center;min-height:0}
+/* steps */
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chip{border:2px solid var(--c);color:var(--c);border-radius:12px;text-align:center;padding:3px 2px;font-weight:700;transition:.25s;cursor:pointer;user-select:none;background:var(--paper)}
+.chip.on{background:var(--c);color:var(--on);transform:translateY(-2px);box-shadow:0 3px 8px #0003}
+/* sheet */
+.sheet{position:relative;cursor:pointer;background-color:var(--paper);background-image:linear-gradient(transparent calc(100% - 1px),var(--line) calc(100% - 1px));background-size:100% var(--rh,43px);background-position:0 20px;background-repeat:repeat-y;border:1px solid var(--line);border-radius:14px;padding:20px 14px 8px;overflow-x:hidden;overflow-y:auto;direction:ltr;-webkit-overflow-scrolling:touch}
+#grid{position:relative;display:grid;width:max-content;margin:0 auto;padding-bottom:3.4em;font:700 1.8rem 'JetBrains Mono',Cairo,monospace;grid-auto-rows:1.5em;text-align:center}
+#grid span{line-height:1.5em;animation:in .6s ease both;border-radius:6px}
+@keyframes in{from{opacity:0;transform:translateY(-16px) scale(1.4)}}
+.hl{background:color-mix(in srgb,var(--c) 22%,transparent)}
+#br{position:absolute;left:0;top:0;fill:none;stroke:var(--pen);stroke-width:.08;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#ar{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
+#ar .ln{fill:none;stroke:currentColor;stroke-width:.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;animation:dr .6s ease both}
+#ar .hd{fill:currentColor;animation:pop .3s .45s ease both}
+#ar .dt{fill:currentColor;animation:pop .3s ease both}
+@keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pop{from{opacity:0}}
+.ab{position:absolute;z-index:3;width:0;height:0}
+.bb{width:max-content;max-width:260px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;direction:rtl;font:700 14px/1.6 Cairo,sans-serif;background:var(--paper);color:var(--ink);border:2px solid var(--k);border-radius:12px;padding:3px 8px;box-shadow:0 3px 10px #0002;animation:pop .3s .25s ease both}
+.bb i{font-style:normal;background:var(--k);color:var(--on);border-radius:8px;padding:0 9px}
+.bb span{white-space:nowrap}
+.bb strong{border:2px solid var(--k);color:var(--k);border-radius:8px;padding:0 9px;line-height:1.3}
+bdi{white-space:nowrap;direction:ltr;unicode-bidi:isolate;font-family:'JetBrains Mono',Cairo,monospace;font-weight:700}
+bdi .ov{color:var(--s)}.ov{text-decoration:overline;text-decoration-thickness:2px}
+#cap{background:var(--soft);border-inline-start:6px solid var(--c,var(--line));border-radius:12px;padding:8px 14px;min-height:4.2em;font-size:1.1rem;line-height:1.7;display:flex;align-items:center}
+#cap>div{min-width:0;max-width:100%;overflow-wrap:anywhere}#cap bdi{white-space:normal}
+progress{appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:99px;background:var(--soft);overflow:hidden;display:block}
+progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress-value{background:var(--d);border-radius:99px}progress::-moz-progress-bar{background:var(--d)}
+#cnt{text-align:center;color:var(--mute);font-size:.9rem;margin-top:-4px}
+.nav{display:grid;grid-template-columns:1fr 1.8fr .9fr;gap:8px}
+.nav button{min-height:52px;font-size:1.1rem;white-space:nowrap;padding:8px 6px}
+@media (max-width:480px){.nav button{font-size:.95rem}#next{font-size:1.2rem}}
+#next{background:var(--d);color:var(--on);border-color:var(--d);font-size:1.35rem}
+/* other tabs */
+.groups{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.groups div{border:2px dashed var(--m);border-radius:12px;padding:6px 10px;min-width:5.5em;min-height:2.4em;text-align:center;font-size:1.3rem}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}td:first-child{font-weight:700;white-space:nowrap;color:var(--d)}
+#msg{font-weight:700;text-align:center;min-height:1.9em}
+main[data-mode=practice] #cap{min-height:11.5em}
+#cap.qa{align-items:stretch}
+.okm{color:var(--d);font-weight:900;margin-bottom:2px}
+.ask{display:flex;flex-direction:column;gap:6px;width:100%}
+.aq{font-size:1.15rem;font-weight:700}
+.af{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.af input{width:5.5em;font-size:1.3rem;min-height:44px}
+.kp{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;direction:ltr}
+.kp button{padding:4px 0;min-height:40px;font-size:1.15rem;font-family:'JetBrains Mono',Cairo,monospace}
+@media (max-width:520px){.kp{grid-template-columns:repeat(5,1fr)}}
+#qm{min-height:1.6em;font-size:1rem;line-height:1.6}.bad{color:var(--s);font-weight:700}
+.mt{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px}.mt span{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:.9rem}
+@media (prefers-reduced-motion:reduce){#grid span,#ar *,.bb{animation:none}.chip{transition:none}}
+</style>
+<main data-dm="en" data-ar="1" data-tab="solve" data-mode="show">
+<div class="top"><h1>القسمة الطويلة</h1><div class="opts" data-tools data-nl></div></div>
+<nav class="tabs" role="tablist">
+<button type="button" role="tab" data-t="solve">حل خطوة خطوة</button>
+<button type="button" role="tab" data-t="what">شو يعني قسمة؟</button>
+<button type="button" role="tab" data-t="money">بالمصاري</button>
+<button type="button" role="tab" data-t="try">جرّب إنت</button>
+</nav>
+
+<section class="card" data-panel="solve">
+<form class="prob" id="f"><input id="a" inputmode="numeric" value="9" aria-label="المقسوم"> <span>÷</span> <input id="b" inputmode="numeric" value="83" aria-label="المقسوم عليه"><button class="go">ابدأ</button><button type="button" id="rnd">↻ عشوائي</button></form>
+<div class="ex" id="ex"><button type="button" data-x="72,3">72 ÷ 3</button><button type="button" data-x="135,6">135 ÷ 6</button><button type="button" data-x="9876,12">9876 ÷ 12</button><button type="button" data-x="1,7">1 ÷ 7</button><button type="button" data-x="9,83">9 ÷ 83</button></div>
+<div id="err" aria-live="polite"></div>
+<div class="chips" id="chips"><div class="chip" style="--c:var(--d)">١ اقسم</div><div class="chip" style="--c:var(--m)">٢ اضرب</div><div class="chip" style="--c:var(--s)">٣ اطرح</div><div class="chip" style="--c:var(--b)">٤ نزّل</div></div>
+<div class="sheet" id="sheet"><div id="grid"></div></div>
+<div id="cap" aria-live="polite"></div>
+<progress id="bar" value="0" max="1"></progress>
+<div id="cnt"></div>
+<div class="nav"><button id="prev">→ السابق</button><button id="next">التالي ←</button><button id="again">↺ البداية</button></div>
+</section>
+
+<section class="card" data-panel="what" hidden><h2>شو يعني قسمة؟</h2>
+<p>القسمة يعني <b>توزيع بالعدل</b>. معك 12 حبة شوكولاتة وبدك توزعهم على 3 صحاب. اكبس ووزّع:</p>
+<div class="groups"><div></div><div></div><div></div></div>
+<p id="left" style="text-align:center"></p>
+<div class="row"><button type="button" id="give">وزّع حبة لكل واحد</button><button type="button" id="back">عيد</button></div></section>
+
+<section class="card" data-panel="money" hidden><h2>القسمة الطويلة بالمصاري</h2>
+<p><bdi>52 ÷ 4</bdi>: معك 5 ورقات عشرة ودينارين، وبدك توزعهم على 4 أشخاص.</p>
+<table><tr><td>اقسم</td><td>كل شخص بياخد ورقة عشرة: <bdi>5 ÷ 4 = 1</bdi></td></tr>
+<tr><td>اضرب</td><td>وزعت 4 ورقات: <bdi>1 × 4 = 4</bdi></td></tr>
+<tr><td>اطرح</td><td>ضلت ورقة عشرة: <bdi>5 − 4 = 1</bdi></td></tr>
+<tr><td>نزّل</td><td>بتفكها 10 دنانير وبتضمهم للدينارين، صاروا <bdi>12</bdi></td></tr>
+<tr><td>اقسم</td><td>كل شخص بياخد 3 دنانير: <bdi>12 ÷ 4 = 3</bdi>. يعني كل واحد أخد <bdi>13</bdi></td></tr></table>
+<p><b>الفاصلة العشرية:</b> إذا ضل دينار ما بكفي للكل، بتفكه قروش وبتكمل توزيع. الفاصلة بتفصل الدنانير الكاملة عن الأجزاء.</p></section>
+
+<section class="card" data-panel="try" hidden><h2>جرّب إنت</h2>
+<p><bdi>72 ÷ 3</bdi>: وزّع 7 ورقات عشرة على 3 أشخاص.</p>
+<form class="row" id="quiz">كم ورقة لكل واحد؟ <input id="q1" inputmode="numeric"> كم ورقة بتضل؟ <input id="q2" inputmode="numeric"><button>تأكد</button></form>
+<div id="msg" aria-live="polite"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),C=['var(--d)','var(--m)','var(--s)','var(--b)'],t=x=>`<bdi>${x}</bdi>`;
+let steps=[],i=0,base=0,A,DL=1,RM=1,pend=false,done=new Set(),att={},ok1=0,reach=0;
+const prac=()=>M.dataset.mode=='practice',wrong=()=>'مش صح، جرّب كمان مرة.';
+const M=document.querySelector('main'),AD='٠١٢٣٤٥٦٧٨٩';
+let dm=M.dataset.dm=='ar'?'ar':'en',arrOn=M.dataset.ar!='0';
+/* digits: any digit typed is accepted; display follows the chosen style */
+const norm=v=>v.replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
+const conv=v=>dm=='ar'?v.replace(/[0-9]/g,d=>AD[d]):v.replace(/[٠-٩]/g,d=>AD.indexOf(d));
+function loc(){
+ const w=document.createTreeWalker(M,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('[data-nl],script,style'))continue;const v=conv(n.data);if(v!==n.data)n.data=v}
+ ['a','b','q1','q2','qa'].forEach(id=>{const e=$(id);if(e&&e.value)e.value=conv(norm(e.value))})}
+function sync(){document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==dm));
+ document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',arrOn));
+ document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==M.dataset.mode))}
+function setDm(m){dm=m;M.dataset.dm=m;sync();loc()}
+const TOOLS='<div class="seg" role="group" aria-label="الوضع"><button type="button" data-m="show">عرض</button><button type="button" data-m="practice">تدرّب</button></div><div class="seg" role="group" aria-label="نوع الأرقام"><button type="button" data-d="en">123</button><button type="button" data-d="ar">١٢٣</button></div><button type="button" class="tg" data-a>↘ الأسهم</button>';
+document.querySelectorAll('[data-tools]').forEach(x=>{x.innerHTML=TOOLS;
+ x.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>setDm(b.dataset.d));
+ x.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{M.dataset.mode=b.dataset.m;sync();reset()});
+ x.querySelector('[data-a]').onclick=()=>{arrOn=!arrOn;M.dataset.ar=arrOn?'1':'0';sync();show()}});
+function tab(k){M.dataset.tab=k;document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!=k);
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==k));if(k=='solve')show()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+function build(a,b){
+ const met=new Map(),dg=[];let z=a%b;while(z&&!met.has(z)){met.set(z,dg.length);z*=10;dg.push(Math.floor(z/b));z%=b}
+ const st=z?met.get(z):-1,D=Math.min(dg.length,12),long=dg.length>D;
+ const N=String(a).length,s=String(a)+'0'.repeat(D),n=s.length,L=String(b).length,off=L+1,S=[];
+ const put=(str,end,row,col,ex)=>[...str].map((ch,k,x)=>({k:row+':'+(end-x.length+1+k),ch,row,col:off+end-x.length+1+k,color:col,...ex}));
+ let cells=[...[...String(b)].map((ch,k)=>({k:'v'+k,ch,row:2,col:k,color:'var(--pen)'})),...put(String(a),N-1,2,'var(--pen)')];
+ const add=(p,text,add=[],hl=[],ar,Q)=>{cells=cells.concat(add);S.push({p,text,cells,hl,ar,Q})};
+ add(-1,`بدنا نقسم ${t(a)} على ${t(b)}. ${t(a)} هو المقسوم (جوّا)، و ${t(b)} هو المقسوم عليه (برّا).`);
+ let e=0,cur=+s[0],row=3;
+ while(cur<b&&e<N-1)cur=cur*10+ +s[++e];
+ let curRow=2;
+ while(true){
+  const q=Math.floor(cur/b),m=q*b,r=cur-m,w=String(cur).length,cu=cur;
+  const hl=[];for(let c=e-w+1;c<=e;c++)hl.push(curRow+':'+c);
+  add(0,`<span><b>اقسم:</b> ${t(cur)} كم ${t(b)} فيها؟ الجواب ${t(q)}، بنكتبه فوق.</span>`,put(String(q),e,1,C[0]),hl,{t:'d',row:curRow,c0:off+e-w+1,c1:off+e,lb:`<i>اقسم</i><span>${t(cur)} كم ${t(b)} فيها؟</span><strong>${t(q)}</strong>`,lbq:`<i>اقسم</i><span>${t(cur)} كم ${t(b)} فيها؟</span><strong>؟</strong>`},{ask:`<b>اقسم:</b> ${t(cur)} كم ${t(b)} فيها؟`,ans:String(q),tb:b,hint:`جرّب تضرب ${t(b)} بأرقام وشوف أكبر ناتج بدون ما يتعدّى ${t(cur)}.`,fb:v=>`${t(b+' × '+v+' = '+b*v)} ${+v>q?'أكبر من '+t(cu)+'، جرّب رقم أصغر.':'لسا بتقدر تاخد رقم أكبر وما تتعدّى '+t(cu)+'.'}`});
+  add(1,`<span><b>اضرب:</b> ${t(q+' × '+b+' = '+m)}، بنكتب الناتج تحت.</span>`,put(String(m),e,row,C[1]),['1:'+e],{t:'m',row,c0:off+e-String(m).length+1,lb:`<i>اضرب</i><span>${t(q+' × '+b+' = '+m)}</span>`,lbq:`<i>اضرب</i><span>${t(q+' × '+b)} = ؟</span>`},{ask:`<b>اضرب:</b> ${t(q+' × '+b)} = ؟`,ans:String(m),hint:`اضرب الرقم اللي كتبناه فوق (${t(q)}) بالمقسوم عليه (${t(b)}).`});
+  const line=[];for(let c=e-w+1;c<=e;c++)line.push({k:'l'+row+c,ch:'',row,col:off+c,line:1});
+  add(2,`<span><b>اطرح:</b> ${t(cur+' − '+m+' = '+r)}. الباقي لازم يكون أصغر من ${t(b)}.</span>`,[...line,...put('−',e-w,row,C[2]),...put(String(r),e,row+1,C[2])],[],{t:'s',from:curRow,to:row+1,c0:off+e-String(r).length+1,lb:`<i>اطرح</i><span>${t(cur+' − '+m+' = '+r)}</span>`,lbq:`<i>اطرح</i><span>${t(cur+' − '+m)} = ؟</span>`},{ask:`<b>اطرح:</b> ${t(cur+' − '+m)} = ؟`,ans:String(r),hint:`اطرح الناتج ${t(m)} من ${t(cur)}. الباقي لازم يكون أصغر من ${t(b)}.`,fb:v=>+v>=b?`الباقي لازم يكون أصغر من ${t(b)}.`:wrong()});
+  if(e==n-1){cur=r;break}
+  if(e==N-1){
+   const dot=(k,row)=>({k,ch:'.',row,col:off+N-1,color:'var(--s)',dot:1});
+   add(-1,`<span><b>الفاصلة العشرية:</b> ضل باقي ${t(r)} وما في أرقام ننزّلها. بنحط فاصلة فوق بالناتج، وفاصلة بعد ${t(a)}، وبنزيد أصفار.</span>`,[dot('dq',1),dot('dd',2),...put('0'.repeat(D),n-1,2,C[3])]);
+  }
+  e++;curRow=row+1;
+  add(3,`<span><b>نزّل:</b> بننزّل الرقم ${t(s[e])} جنب الباقي ${t(r)}، وبنرجع نقسم.</span>`,put(s[e],e,curRow,C[3]),['2:'+e],{t:'n',col:off+e,to:curRow,lb:`<i>نزّل</i><span>الرقم ${t(s[e])}</span>`,lbq:`<i>نزّل</i><span>الرقم ؟</span>`},{ask:`<b>نزّل:</b> أي رقم بننزّله جنب الباقي ${t(r)}؟ (الرقم المظلّل فوق)`,ans:String(s[e]),hint:'الرقم المظلّل بالمسألة هو اللي بننزّله.'});
+  cur=r*10+ +s[e];
+  if(r==0){cells=cells.filter(c=>c.k!==curRow+':'+(e-1));S[S.length-1].cells=cells}
+  row+=2;
+ }
+ const I=Math.floor(a/b),pre=dg.slice(0,z?st:dg.length).join(''),per=z?dg.slice(st).join(''):'',ov=x=>`<span class="ov">${x}</span>`;
+ const eq=t(`${a} ÷ ${b} = ${I}${dg.length?'.':''}${pre}${per?ov(per):''}`);
+ if(!dg.length)add(-1,`<span>خلصنا! ${eq}<br>الباقي صفر والناتج <b>عدد صحيح</b>.</span>`);
+ else if(!z)add(-1,`<span>خلصنا! ${eq}<br>الباقي صار صفر، يعني الناتج <b>عشري منتهي</b>.</span>`);
+ else{const over=long?[]:[...per].map((c,k)=>({k:'o'+k,ch:'',row:1,col:off+N+st+k,over:1}));
+  add(-1,`<span>${long?`وقفنا الرسم بعد ${t(D)} منزلة لأن الدورة طويلة.`:`رجع الباقي ${t(z)} اللي طلع معنا قبل، يعني الأرقام رح تنعاد.`}<br>${eq}<br>الناتج <b>عشري دوري (متكرر)</b>، والخط فوق الأرقام اللي بتتكرر${long?` (${t(per.length)} منزلة)`:''}.</span>`,over)}
+ if(!z){const res=`${I}${dg.length?'.'+pre:''}`;
+  add(-1,`<span><b>تحقق ✅:</b> نضرب الناتج بالمقسوم عليه: ${t(res+' × '+b+' = '+a)}. رجع المقسوم، يعني الحل صح!</span>`,[],[],null,{ask:`<b>تحقق:</b> ${t(res+' × '+b)} = ؟ (لازم يرجع المقسوم)`,ans:String(a),hint:'اضرب الناتج بالمقسوم عليه، لازم يرجع المقسوم.'})}
+ steps=S;base=off+n;A=n;DL=L;RM=Math.max(...S.flatMap(z=>z.cells.map(c=>c.row)));
+}
+const seen=new Map();
+function show(){
+ const st=steps[i],view=pend?steps[i-1]:st,g=$('grid'),sh=$('sheet');
+ /* fit the sheet: font shrinks so every column is visible; fixed height so the buttons never jump */
+ const cs=getComputedStyle(sh),av=sh.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),
+  fs=Math.max(15,Math.min(30,av/(base*1.15)-.3)),rp=fs*1.5;
+ g.style.fontSize=fs+'px';sh.style.setProperty('--rh',rp+'px');
+ sh.style.height=Math.min((RM+2)*rp+40,Math.max(280,Math.min(540,(innerHeight||800)*.58)))+'px';
+ g.style.gridTemplateColumns=`repeat(${base},1.15em)`;
+ const W=1.15,l=base-A,x=l-1,pts=`0,2.95 ${(x+.8)*W},2.95 ${(x+.25)*W},1.5 ${base*W},1.5`;
+ $('br')?.remove();g.insertAdjacentHTML('afterbegin',`<svg id="br" viewBox="0 0 ${base*W} 3.1" style="width:${base*W}em;height:3.1em"><polyline points="${pts}"/></svg>`);
+ const keep=new Set(view.cells.map(c=>c.k));
+ for(const[k,el]of seen)if(!keep.has(k)){el.remove();seen.delete(k)}
+ for(const c of view.cells){
+  let el=seen.get(c.k);
+  if(!el){el=document.createElement('span');el.textContent=c.ch;g.append(el);seen.set(c.k,el)}
+  el.style.gridArea=`${c.row} / ${c.col+1}`;
+  if(c.over)el.style.cssText+=';border-top:3px solid var(--s);border-radius:0;pointer-events:none';
+  else if(c.line)el.style.cssText+=';border-bottom:3px solid var(--mute);border-radius:0;pointer-events:none';
+  else el.style.color=c.color;
+  if(c.dot)el.style.transform='translateX(50%)';
+  el.classList.toggle('hl',st.hl.includes(c.k));el.style.setProperty('--c',C[Math.max(st.p,0)]);
+ }
+ $('cap').classList.toggle('qa',pend);
+ if(pend)renderAsk(st);else $('cap').innerHTML='<div>'+(prac()&&st.Q&&done.has(i)?'<div class="okm">'+(att[i]==1?'أحسنت! صح من أول مرة ✓':'تمام ✓')+'</div>':'')+st.text+'</div>';$('cap').style.setProperty('--c',st.p<0?'var(--line)':C[st.p]);
+ [...$('chips').children].forEach((x,k)=>x.classList.toggle('on',k==st.p));
+ $('bar').value=i/(steps.length-1);
+ drawAr(st,view);follow(st,rp);
+ {const asked=Object.keys(att).length;$('cnt').textContent='الخطوة '+(i+1)+' من '+steps.length+(prac()&&asked?' · صح من أول مرة: '+ok1+' من '+asked:'')}
+ $('prev').disabled=!i;$('next').disabled=pend||i>=steps.length-1;loc();
+}
+function follow(st,rp){const sh=$('sheet'),a=st.ar;let top=0;
+ if(a){const r=a.t=='s'||a.t=='n'?a.to:a.row,y=20+(r-1)*rp,h=sh.clientHeight;top=sh.scrollTop;
+  if(y+rp*3.2>top+h)top=y+rp*3.2-h;if(y-rp*.5<top)top=Math.max(0,y-rp*1.5)}
+ sh.scrollTo?sh.scrollTo({top,behavior:'smooth'}):sh.scrollTop=top}
+function drawAr(st,v){
+ $('ar')?.remove();$('ab')?.remove();const a=st.ar;if(!a||!arrOn)return;
+ const W=1.15,H=1.5,Y=r=>(r-.5)*H,lx=DL*W/2,rows=Math.max(...v.cells.map(c=>c.row));
+ let d,tip,dir,dot,an,tr;
+ if(a.t=='d'&&a.row==2){const xc=(a.c0+(a.c1-a.c0+1)/2)*W;d=`M${lx} 3.15V3.6Q${lx} 3.8 ${lx+.2} 3.8H${xc-.2}Q${xc} 3.8 ${xc} 3.6V3.3`;tip=[xc,3.08];dir='u';dot=[lx,3.15];an=[xc,3.95];tr='-50%,0'}
+ else if(a.t=='d'||a.t=='m'){const y=Y(a.row),x=a.c0*W-.1;d=`M${lx} 3.15V${y-.2}Q${lx} ${y} ${lx+.2} ${y}H${x-.2}`;tip=[x,y];dir='r';dot=[lx,3.15];an=[lx-.2,y+.45];tr='0,0'}
+ else if(a.t=='s'){const y0=a.from==2?3.15:Y(a.from),y1=Y(a.to),x=a.c0*W-.1;d=`M${lx} ${y0}V${y1-.2}Q${lx} ${y1} ${lx+.2} ${y1}H${x-.2}`;tip=[x,y1];dir='r';dot=[lx,y0];an=[lx-.2,y1+.45];tr='0,0'}
+ else{const x=(a.col+.5)*W,y1=(a.to-1)*H+.3;d=`M${x} 3.05V${y1-.2}`;tip=[x,y1];dir='d';dot=[x,3.05];an=[(a.col+1)*W+.1,(3.05+y1)/2];tr='0,-50%'}
+ const [tx,ty]=tip,s=.11,h=.22,P={u:`${tx},${ty} ${tx-s},${ty+h} ${tx+s},${ty+h}`,r:`${tx},${ty} ${tx-h},${ty-s} ${tx-h},${ty+s}`,d:`${tx},${ty} ${tx-s},${ty-h} ${tx+s},${ty-h}`}[dir];
+ $('grid').insertAdjacentHTML('beforeend',`<svg id="ar" viewBox="0 0 ${base*W} ${rows*H}" style="width:${base*W}em;height:${rows*H}em;color:${C[st.p]}"><path class="ln" pathLength="1" d="${d}"/><polygon class="hd" points="${P}"/><circle class="dt" cx="${dot[0]}" cy="${dot[1]}" r=".1"/></svg><div class="ab" id="ab" style="left:${an[0]}em;top:${an[1]}em"><div class="bb" style="--k:${C[st.p]};transform:translate(${tr})">${pend&&a.lbq?a.lbq:a.lb}</div></div>`);
+ /* keep the bubble inside the sheet */
+ const bb=$('ab').firstChild,sr=$('sheet').getBoundingClientRect(),r=bb.getBoundingClientRect(),k=bb.offsetWidth/(r.width||1),
+  o=Math.max(sr.left+4-r.left,r.right-(sr.right-4),0);
+ if(o)bb.style.maxWidth=Math.max(120,(r.width-o)*k)+'px'
+}
+function enter(j){i=j;pend=prac()&&!!steps[j].Q&&!done.has(j);if(!pend)reach=Math.max(reach,j);show()}
+function reset(){done=new Set();att={};ok1=0;reach=0;pend=false;i=0;seen.clear();$('grid').innerHTML='';$('sheet').scrollTop=0;enter(0)}
+function next(){if(!pend&&i<steps.length-1)enter(i+1)}
+function prev(){if(i)enter(i-1)}
+const hintHTML=st=>st.Q.hint+(st.Q.tb?'<div class="mt">'+[1,2,3,4,5,6,7,8,9].map(k=>`<span>${t(st.Q.tb+' × '+k+' = '+st.Q.tb*k)}</span>`).join('')+'</div>':'');
+function renderAsk(st){const Q=st.Q,cap=$('cap');
+ cap.innerHTML=`<div class="ask"><div class="aq">${Q.ask}</div><form id="qf" class="af"><button type="button" id="qdel" aria-label="مسح">⌫</button><input id="qa" inputmode="none" autocomplete="off" aria-label="جوابك"><button class="go">تأكد</button><button type="button" id="hlp">💡 ساعدني</button></form><div class="kp">${'1234567890'.split('').map(d=>`<button type="button" data-k="${d}">${d}</button>`).join('')}</div><div id="qm" aria-live="polite"></div></div>`;
+ const qa=$('qa'),qm=$('qm'),finish=()=>{done.add(i);pend=false;reach=Math.max(reach,i);show()};
+ cap.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{qa.value=(qa.value+b.dataset.k).slice(0,8);loc()});
+ $('qdel').onclick=()=>{qa.value=qa.value.slice(0,-1)};
+ $('hlp').onclick=()=>{qm.innerHTML=hintHTML(st);loc()};
+ $('qf').onsubmit=ev=>{ev.preventDefault();const raw=norm(qa.value.trim());if(!raw){qm.textContent='اكتب جوابك أول.';return}
+  att[i]=(att[i]||0)+1;
+  if(/^\d+$/.test(raw)&&String(+raw)==Q.ans){if(att[i]==1)ok1++;finish();return}
+  const n=att[i];qa.value='';qm.innerHTML='<span class="bad">'+(Q.fb&&/^\d+$/.test(raw)?Q.fb(raw):wrong())+'</span>'+(n>=2?'<br>'+hintHTML(st):'')+(n>=3?' <button type="button" id="shw">اعرض الجواب</button>':'');
+  if(n>=3)$('shw').onclick=finish;loc()}}
+$('next').onclick=next;$('sheet').onclick=next;$('prev').onclick=prev;$('again').onclick=reset;
+function go(x,y){x=norm(String(x).trim());y=norm(String(y).trim());
+ if(!/^\d{1,7}$/.test(x)||!/^\d{1,3}$/.test(y)||+y==0){$('err').textContent='اكتب أرقام صحيحة (عربي أو إنجليزي): المقسوم لحد 7 خانات، والمقسوم عليه من 1 إلى 999.';return false}
+ $('err').textContent='';$('a').value=x;$('b').value=y;build(+x,+y);reset();return true}
+$('f').onsubmit=ev=>{ev.preventDefault();go($('a').value,$('b').value)};
+document.querySelectorAll('#ex button').forEach(b=>b.onclick=()=>go(...b.dataset.x.split(',')));
+$('rnd').onclick=()=>{const b=2+Math.floor(Math.random()*(Math.random()<.5?8:98)),a=10+Math.floor(Math.random()*9990);go(a,b)};
+[...$('chips').children].forEach((x,k)=>{x.onclick=()=>{let j=steps.findIndex((z,n)=>n>i&&z.p==k);if(j<0)j=steps.findIndex(z=>z.p==k);if(j>=0&&(!prac()||j<=reach))enter(j)}});
+addEventListener('keydown',e=>{if(M.dataset.tab!='solve'||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key=='ArrowLeft'){e.preventDefault();next()}else if(e.key=='ArrowRight'){e.preventDefault();prev()}else if(e.key=='Home')reset()});
+addEventListener('resize',()=>{if(steps.length&&M.dataset.tab=='solve')show()});
+
+let each=0;
+function choc(){document.querySelectorAll('.groups div').forEach(d=>d.textContent='🍫'.repeat(each));$('left').innerHTML=each<4?'ضل معك '+(12-3*each)+' حبة':'خلصوا! كل واحد أخد 4، يعني <bdi>12 ÷ 3 = 4</bdi>';$('give').disabled=each==4;loc()}
+$('give').onclick=()=>{each++;choc()};$('back').onclick=()=>{each=0;choc()};
+$('quiz').onsubmit=e=>{e.preventDefault();const ok=norm($('q1').value.trim())=='2'&&norm($('q2').value.trim())=='1';
+ $('msg').innerHTML=ok?'صح! هلأ فك الورقة اللي ضلت لـ 10 دنانير وكمّل. <button type="button" id="gs">حلها خطوة خطوة ←</button>':'جرّب كمان مرة: شو أكبر عدد ورقات بتقدر تعطيه لكل واحد من الـ 7؟';
+ if(ok){go('72','3');$('gs').onclick=()=>tab('solve')}loc()};
+
+sync();choc();
+build(9,83);
+tab(M.dataset.tab||'solve');reset();
+</script>
